@@ -1,0 +1,232 @@
+-- ServerScriptService/EveningShader.server.lua
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+-- ТОЧНЫЕ настройки evening из pshade (без оранжевого)
+local eveningSettings = {
+    -- Lighting (из shader['evening'])
+    ClockTime = 18.5,
+    Ambient = Color3.fromRGB(120, 120, 140),      -- Серо-голубой
+    Brightness = 0.7,
+    OutdoorAmbient = Color3.fromRGB(100, 100, 120),
+    ColorShift_Top = Color3.fromRGB(180, 180, 255), -- Голубой
+    ColorShift_Bottom = Color3.fromRGB(60, 60, 100),
+    EnvironmentDiffuseScale = 0.4,
+    EnvironmentSpecularScale = 0.4,
+    GlobalShadows = true,
+    GeographicLatitude = 45,
+    ExposureCompensation = 0.3,
+    FogEnd = 1000,
+    FogColor = Color3.fromRGB(200, 200, 220),
+    FogStart = 1000,
+    
+    -- Bloom
+    BloomIntensity = 0.2,
+    BloomSize = 8,
+    BloomThreshold = 0.9,
+    
+    -- ColorCorrection (холодные тона)
+    ColorBrightness = 0,
+    ColorContrast = 0.1,
+    ColorSaturation = 0.7,
+    TintColor = Color3.fromRGB(200, 200, 255),
+    
+    -- Atmosphere (слабая, холодная)
+    AtmosphereDensity = 0.2,
+    AtmosphereOffset = 0.1,
+    AtmosphereColor = Color3.fromRGB(180, 200, 255),
+    AtmosphereDecay = 0.4,
+    AtmosphereGlare = 0.2,
+    AtmosphereHaze = 0.1,
+    
+    -- DepthOfField
+    DOFFarIntensity = 0.2,
+    DOFFocusDistance = 60,
+    DOFInFocusRadius = 35,
+    DOFNearIntensity = 0.15,
+    
+    -- SunRays (слабые)
+    SunRaysIntensity = 0.3,
+    SunRaysSpread = 0.2,
+    
+    -- Skybox (сумеречное небо)
+    SkyboxBk = "rbxassetid://9544505500",
+    SkyboxDn = "rbxassetid://9544547905",
+    SkyboxFt = "rbxassetid://9544504852",
+    SkyboxLf = "rbxassetid://9544547694",
+    SkyboxRt = "rbxassetid://9544547542",
+    SkyboxUp = "rbxassetid://9544547398",
+    
+    -- Clouds
+    CloudCover = 0.2,
+    CloudDensity = 0.3,
+    CloudColor = Color3.fromRGB(200, 200, 220)
+}
+
+-- Создание эффекта
+local function createEffect(className, properties)
+    local effect = Lighting:FindFirstChildWhichIsA(className)
+    if not effect then
+        effect = Instance.new(className)
+        effect.Parent = Lighting
+    end
+    for prop, value in pairs(properties) do
+        pcall(function()
+            effect[prop] = value
+        end)
+    end
+    pcall(function()
+        effect.Enabled = true
+    end)
+    return effect
+end
+
+-- Применение вечернего шейдера
+local function applyEvening()
+    local s = eveningSettings
+    
+    -- Lighting
+    Lighting.Ambient = s.Ambient
+    Lighting.ClockTime = s.ClockTime
+    Lighting.GeographicLatitude = s.GeographicLatitude
+    Lighting.Brightness = s.Brightness
+    Lighting.ColorShift_Bottom = s.ColorShift_Bottom
+    Lighting.ColorShift_Top = s.ColorShift_Top
+    Lighting.EnvironmentDiffuseScale = s.EnvironmentDiffuseScale
+    Lighting.EnvironmentSpecularScale = s.EnvironmentSpecularScale
+    Lighting.GlobalShadows = s.GlobalShadows
+    Lighting.OutdoorAmbient = s.OutdoorAmbient
+    Lighting.ExposureCompensation = s.ExposureCompensation
+    Lighting.FogEnd = s.FogEnd
+    Lighting.FogColor = s.FogColor
+    Lighting.FogStart = s.FogStart
+    
+    -- ColorCorrection
+    createEffect("ColorCorrectionEffect", {
+        Brightness = s.ColorBrightness,
+        Contrast = s.ColorContrast,
+        Saturation = s.ColorSaturation,
+        TintColor = s.TintColor
+    })
+    
+    -- Bloom
+    createEffect("BloomEffect", {
+        Intensity = s.BloomIntensity,
+        Size = s.BloomSize,
+        Threshold = s.BloomThreshold
+    })
+    
+    -- Atmosphere
+    createEffect("Atmosphere", {
+        Density = s.AtmosphereDensity,
+        Offset = s.AtmosphereOffset,
+        Color = s.AtmosphereColor,
+        Decay = s.AtmosphereDecay,
+        Glare = s.AtmosphereGlare,
+        Haze = s.AtmosphereHaze
+    })
+    
+    -- DepthOfField
+    createEffect("DepthOfFieldEffect", {
+        FarIntensity = s.DOFFarIntensity,
+        FocusDistance = s.DOFFocusDistance,
+        InFocusRadius = s.DOFInFocusRadius,
+        NearIntensity = s.DOFNearIntensity
+    })
+    
+    -- SunRays
+    createEffect("SunRaysEffect", {
+        Intensity = s.SunRaysIntensity,
+        Spread = s.SunRaysSpread
+    })
+    
+    -- Skybox
+    local sky = Lighting:FindFirstChildWhichIsA("Sky")
+    if not sky then
+        sky = Instance.new("Sky")
+        sky.Parent = Lighting
+    end
+    sky.SkyboxBk = s.SkyboxBk
+    sky.SkyboxDn = s.SkyboxDn
+    sky.SkyboxFt = s.SkyboxFt
+    sky.SkyboxLf = s.SkyboxLf
+    sky.SkyboxRt = s.SkyboxRt
+    sky.SkyboxUp = s.SkyboxUp
+    
+    -- Clouds
+    local terrain = Workspace:FindFirstChildWhichIsA("Terrain")
+    if terrain then
+        local clouds = terrain:FindFirstChildWhichIsA("Clouds")
+        if not clouds then
+            clouds = Instance.new("Clouds")
+            clouds.Parent = terrain
+        end
+        clouds.Cover = s.CloudCover
+        clouds.Density = s.CloudDensity
+        clouds.Color = s.CloudColor
+    end
+    
+    -- Отключаем Blur
+    local blur = Lighting:FindFirstChildWhichIsA("BlurEffect")
+    if blur then
+        blur.Enabled = false
+        blur.Size = 0
+    end
+    
+    -- Технология
+    pcall(function()
+        if sethiddenproperty then
+            sethiddenproperty(Lighting, "Technology", "ShadowMap")
+        end
+    end)
+    
+    print("Evening shader applied (cold tones)!")
+end
+
+-- Включение/выключение
+_G.setEvening = function(enabled)
+    if enabled then
+        applyEvening()
+    else
+        for _, v in ipairs(Lighting:GetChildren()) do
+            if v:IsA("BloomEffect") or v:IsA("ColorCorrectionEffect") or 
+               v:IsA("Atmosphere") or v:IsA("SunRaysEffect") or 
+               v:IsA("DepthOfFieldEffect") or v:IsA("BlurEffect") then
+                pcall(function()
+                    v.Enabled = false
+                end)
+            end
+        end
+        Lighting.Ambient = Color3.fromRGB(127, 127, 127)
+        Lighting.Brightness = 1
+        Lighting.ClockTime = 14
+        print("Evening shader OFF")
+    end
+end
+
+-- Применяем
+task.wait(1)
+applyEvening()
+
+-- Для новых игроков
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        applyEvening()
+    end)
+end)
+
+-- Авто-восстановление
+task.spawn(function()
+    while true do
+        task.wait(10)
+        local hasBloom = Lighting:FindFirstChildWhichIsA("BloomEffect")
+        if not hasBloom then
+            applyEvening()
+        end
+    end
+end)
+
+print("Evening shader loaded! Use _G.setEvening(true/false)")
